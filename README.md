@@ -146,7 +146,7 @@ Authorization: Bearer <access_token>
 ### Installation
 
 ```bash
-git clone https://github.com/<your-username>/blog-page.git
+git clone https://github.com/rohpandita/blog-page.git
 cd blog-page
 yarn install
 ```
