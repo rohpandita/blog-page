@@ -1,6 +1,6 @@
-import {Injectable,NotFoundException,UnauthorizedException} from '@nestjs/common';
+import {Injectable,NotFoundException,ForbiddenException} from '@nestjs/common';
 import {InjectDataSource} from '@nestjs/typeorm';
-import {DataSource,In} from 'typeorm';
+import {DataSource,In,Repository} from 'typeorm';
 import slugify from 'slugify';
 import {Article} from './articles.entity.js';
 import {User} from '../users/user.entity.js';
@@ -14,6 +14,21 @@ export class ArticleService{
         @InjectDataSource('primary') private readonly primaryDataSource: DataSource,
         @InjectDataSource('replica') private readonly replicaDataSource: DataSource,
     ){}
+
+    // Slugs must be unique: "my-post", then "my-post-2", "my-post-3", ...
+    private async generateUniqueSlug(title:string, repo:Repository<Article>, excludeId?:number):Promise<string>{
+        const base = slugify(title,{lower:true,strict:true}) || 'article';
+        let slug = base;
+        let counter = 1;
+        while(true){
+            const existing = await repo.findOne({where:{slug},select:{id:true}});
+            if(!existing || existing.id===excludeId){
+                return slug;
+            }
+            counter++;
+            slug = `${base}-${counter}`;
+        }
+    }
 
     //CREATE ARTICLE
     async createArticle(Dto:CreateArticleDto, userId:number):Promise<Article>{
@@ -36,16 +51,17 @@ export class ArticleService{
             }
         }
 
-        const slug = slugify(Dto.title,{lower:true,strict:true});
+        const slug = await this.generateUniqueSlug(Dto.title, articleRepository);
 
-        const newArticle = articleRepository.create({...Dto,slug,author:user,tags});
+        const {tagIds: _tagIds, ...articleData} = Dto;
+        const newArticle = articleRepository.create({...articleData,slug,author:user,tags});
 
         return await articleRepository.save(newArticle);
 
     }
 
     //READ ALL ARTICLES
-    async finAll():Promise<Article[]>{
+    async findAll():Promise<Article[]>{
         const articleRepo= this.replicaDataSource.getRepository(Article);
         return await articleRepo.find({relations:{'author':true,'tags':true}});
 
@@ -74,12 +90,12 @@ export class ArticleService{
         }
 
         if(article.author.id!==userID){
-            throw new UnauthorizedException('You are not authorized to update this article');
+            throw new ForbiddenException('You are not authorized to update this article');
         }
 
         if(Dto.title!==undefined){
             article.title=Dto.title;
-            article.slug=slugify(Dto.title,{lower:true,strict:true});
+            article.slug=await this.generateUniqueSlug(Dto.title, articleRepo, article.id);
         }
 
         if(Dto.description!==undefined){
@@ -110,8 +126,12 @@ export class ArticleService{
         const articleRepo= this.primaryDataSource.getRepository(Article);
         const article= await articleRepo.findOne({where:{id},relations:{'author':true}});
 
-        if(!article||article.author.id!==userID){
+        if(!article){
             throw new NotFoundException('Article not found');
+        }
+
+        if(article.author.id!==userID){
+            throw new ForbiddenException('You are not authorized to delete this article');
         }
 
         await articleRepo.remove(article);

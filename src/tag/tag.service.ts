@@ -47,6 +47,13 @@ export class TagService {
             throw new NotFoundException('Tag not found');
         }
 
+        if(Dto.name && Dto.name !== tag.name){
+            const existingTag = await tagRepository.findOneBy({name: Dto.name});
+            if(existingTag){
+                throw new ConflictException('Tag with this name already exists');
+            }
+        }
+
         await tagRepository.update(id, Dto);
         return tagRepository.findOneByOrFail({id});
     }

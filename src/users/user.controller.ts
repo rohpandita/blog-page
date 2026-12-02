@@ -1,14 +1,27 @@
-import {Controller, Get,Post,Patch,Delete,Body,ParseIntPipe,UsePipes,ValidationPipe, Param} from '@nestjs/common';
+import {Controller, Get,Post,Patch,Delete,Body,ParseIntPipe,UsePipes,ValidationPipe, Param, UseGuards, Req, ForbiddenException} from '@nestjs/common';
+import {Request} from 'express';
 import {UserService} from './user.service.js';
 import {CreateUserDto} from './dto/create-user.dto.js';
 import {UpdateUserDto} from './dto/update-user.dto.js';
 import {ChangePasswordDto} from './dto/change-password.dto.js';
-import {User} from './user.entity.js';
 import {UserResponse} from './dto/user-response.dto.js';
+import {JwtAuthGuard} from '../auth/guards/jwt-auth.gaurd.js';
+
+interface RequestWithUser extends Request{
+    user:{
+        userId:number;
+        email:string;};}
 
 @Controller('users')
 export class UserController {
     constructor(private readonly userService: UserService) {}
+
+    // Users may only modify their own account
+    private assertSelf(req:RequestWithUser, id:number){
+        if(req.user.userId!==id){
+            throw new ForbiddenException('You can only modify your own account');
+        }
+    }
 
     //CREATE USER
     @Post()
@@ -32,21 +45,27 @@ export class UserController {
 
     //UPDATE USER
     @Patch(':id')
+    @UseGuards(JwtAuthGuard)
     @UsePipes(new ValidationPipe({whitelist: true, forbidNonWhitelisted: true}))
-    updateUser(@Param('id', ParseIntPipe) id: number, @Body() Dto: UpdateUserDto):Promise<UserResponse> {
+    updateUser(@Param('id', ParseIntPipe) id: number, @Req() req:RequestWithUser, @Body() Dto: UpdateUserDto):Promise<UserResponse> {
+        this.assertSelf(req,id);
         return this.userService.updateUser(id, Dto);
     }
 
     //CHANGE PASSWORD
     @Patch(':id/password')
+    @UseGuards(JwtAuthGuard)
     @UsePipes(new ValidationPipe({whitelist: true, forbidNonWhitelisted: true}))
-    changePassword(@Param('id',ParseIntPipe)id:number,@Body() Dto:ChangePasswordDto):Promise<{message:string}>{
+    changePassword(@Param('id',ParseIntPipe)id:number, @Req() req:RequestWithUser, @Body() Dto:ChangePasswordDto):Promise<{message:string}>{
+        this.assertSelf(req,id);
         return this.userService.changePassword(id,Dto);
     }
 
     //DELETE USER
     @Delete(':id')
-    removeUser(@Param('id',ParseIntPipe) id:number):Promise<{message:string}>{
+    @UseGuards(JwtAuthGuard)
+    removeUser(@Param('id',ParseIntPipe) id:number, @Req() req:RequestWithUser):Promise<{message:string}>{
+        this.assertSelf(req,id);
         return this.userService.removeUser(id);
     }
 }

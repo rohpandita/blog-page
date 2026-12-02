@@ -45,6 +45,7 @@
 | **Framework** | [NestJS](https://nestjs.com/) v12 (Express platform) |
 | **Language** | TypeScript (ES modules) |
 | **Runtime** | Node.js |
+| **Database** | PostgreSQL (`pg` driver) |
 | **ORM** | TypeORM, with migrations and a primary/replica setup |
 | **Authentication** | JWT (`@nestjs/jwt`), Passport (`@nestjs/passport`, `passport-jwt`) |
 | **Password hashing** | bcrypt |
@@ -107,9 +108,9 @@ User 1 ──── * Article * ──── * Tag
 | `POST` | `/users` | Register a new user |
 | `GET` | `/users` | List all users |
 | `GET` | `/users/:id` | Get a user by ID |
-| `PATCH` | `/users/:id` | Update username, bio or image |
-| `PATCH` | `/users/:id/password` | Change password |
-| `DELETE` | `/users/:id` | Delete a user |
+| `PATCH` | `/users/:id` | 🔒 Update your own username, bio or image |
+| `PATCH` | `/users/:id/password` | 🔒 Change your own password |
+| `DELETE` | `/users/:id` | 🔒 Delete your own account |
 
 ### Articles
 | Method | Endpoint | Auth | Description |
@@ -123,11 +124,11 @@ User 1 ──── * Article * ──── * Tag
 ### Tags
 | Method | Endpoint | Description |
 |---|---|---|
-| `POST` | `/tags` | Create a tag |
+| `POST` | `/tags` | 🔒 Create a tag |
 | `GET` | `/tags` | List all tags |
 | `GET` | `/tags/:id` | Get a tag by ID |
-| `PATCH` | `/tags/:id` | Update a tag |
-| `DELETE` | `/tags/:id` | Delete a tag |
+| `PATCH` | `/tags/:id` | 🔒 Update a tag |
+| `DELETE` | `/tags/:id` | 🔒 Delete a tag |
 
 Protected routes expect this header:
 ```
@@ -206,7 +207,7 @@ yarn format        # prettier
 - [x] Articles module with slugs and tags
 - [x] `User` entity
 - [x] Wire the Auth and Articles modules into `AppModule`
-- [ ] Protect user and tag routes with guards
+- [x] Protect user and tag routes with guards (owner-only edits)
 - [ ] Comments, favourites and following authors
 - [ ] Pagination and filtering for articles
 - [ ] Swagger/OpenAPI documentation

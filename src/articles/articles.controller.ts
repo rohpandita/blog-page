@@ -3,7 +3,6 @@ import {Get,
         Body, 
         Param,
         Delete,
-        Put, 
         Controller, 
         UseGuards,
         Patch,
@@ -42,7 +41,7 @@ export class ArticleController{
     //READ ALL ARTICLES
     @Get()
     async findAll():Promise<Article[]>{
-        return await this.articleService.finAll();
+        return await this.articleService.findAll();
     }
 
     //READ ONE ARTICLE
@@ -59,6 +58,7 @@ export class ArticleController{
         return await this.articleService.updateArticle(id,req.user.userId,Dto);
     }
 
+    //DELETE ARTICLE
     @Delete(":id")
     @UseGuards(JwtAuthGuard)
     async removeArticle(@Param('id', ParseIntPipe) id:number,@Req() req:RequestWithUser):Promise<{message:string}>{

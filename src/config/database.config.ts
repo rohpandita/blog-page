@@ -1,3 +1,4 @@
+import '../env.js';
 import {dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import { DataSource } from 'typeorm';

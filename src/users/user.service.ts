@@ -1,6 +1,6 @@
 import {Injectable,NotFoundException,ConflictException,UnauthorizedException} from '@nestjs/common';
 import {InjectDataSource} from '@nestjs/typeorm';
-import {DataSource, In} from 'typeorm';
+import {DataSource} from 'typeorm';
 import {User} from './user.entity.js';
 import * as bcrypt from 'bcrypt';
 import {CreateUserDto} from './dto/create-user.dto.js';
@@ -23,15 +23,18 @@ export class UserService {
                     { username: Dto.username }
                 ]
             });
-      //  const existingUser = await userRepository.findOne({where: {email: Dto.email}});
         if(existingUser){
-            throw new ConflictException('User with this email already exists');
+            throw new ConflictException(
+                existingUser.email === Dto.email
+                    ? 'User with this email already exists'
+                    : 'Username is already taken'
+            );
         }
         
         const hashedPassword= await bcrypt.hash(Dto.password, 12);
         const newUser = userRepository.create({...Dto, password: hashedPassword});
         const savedUser = await userRepository.save(newUser);
-        const {password, ...userWithoutPassword} = savedUser;
+        const {password: _password, ...userWithoutPassword} = savedUser;
         return userWithoutPassword as User;
     }
 
@@ -39,7 +42,7 @@ export class UserService {
     async findAll():Promise<User[]> {
         const users = await this.replicaDataSource.getRepository(User).find();
         return users.map(user => {
-            const {password, ...userWithoutPassword} = user;
+            const {password: _password, ...userWithoutPassword} = user;
             return userWithoutPassword as User;
         });
     }
@@ -50,7 +53,7 @@ export class UserService {
         if(!user){
             throw new NotFoundException('User not found');
         }
-        const {password, ...userWithoutPassword} = user;
+        const {password: _password, ...userWithoutPassword} = user;
         return userWithoutPassword as User;
     }
 
@@ -63,9 +66,16 @@ export class UserService {
             throw new NotFoundException('User not found');
         }
 
+        if(Dto.username && Dto.username !== user.username){
+            const taken = await userRepo.findOneBy({username: Dto.username});
+            if(taken){
+                throw new ConflictException('Username is already taken');
+            }
+        }
+
         await userRepo.update(id, Dto);
         const updatedUser = await userRepo.findOneByOrFail({id});
-        const {password, ...userWithoutPassword} = updatedUser;
+        const {password: _password, ...userWithoutPassword} = updatedUser;
         return userWithoutPassword as User;
 
     }
