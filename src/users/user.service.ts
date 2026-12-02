@@ -17,7 +17,13 @@ export class UserService {
     //CREATE USER
     async createUser(Dto: CreateUserDto): Promise<User> {
         const userRepository = this.primaryDataSource.getRepository(User);
-        const existingUser = await userRepository.findOne({where: {email: Dto.email}});
+        const existingUser = await userRepository.findOne({
+                where: [
+                    { email: Dto.email },
+                    { username: Dto.username }
+                ]
+            });
+      //  const existingUser = await userRepository.findOne({where: {email: Dto.email}});
         if(existingUser){
             throw new ConflictException('User with this email already exists');
         }

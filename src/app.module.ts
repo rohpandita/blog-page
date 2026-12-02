@@ -6,6 +6,8 @@ import {primaryConfig, replicaConfig} from './config/database.config.js';
 import {TypeOrmModule} from '@nestjs/typeorm';
 import { UserModule } from './users/user.module.js';
 import { TagModule } from './tag/tag.module.js';
+import { AuthModule } from './auth/auth.module.js';
+import { ArticleModule } from './articles/articles.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -22,6 +24,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     TypeOrmModule.forRoot({ ...replicaConfig.options, name: 'replica' }),
     UserModule,
     TagModule,
+    AuthModule,
+    ArticleModule,
   ],
   controllers: [AppController],
   providers: [AppService],
