@@ -204,7 +204,8 @@ yarn format        # prettier
 - [x] JWT authentication with Passport
 - [x] Tags module
 - [x] Articles module with slugs and tags
-- [ ] Finish the `User` entity and wire the Auth and Articles modules into `AppModule`
+- [x] `User` entity
+- [ ] Wire the Auth and Articles modules into `AppModule`
 - [ ] Protect user and tag routes with guards
 - [ ] Comments, favourites and following authors
 - [ ] Pagination and filtering for articles
