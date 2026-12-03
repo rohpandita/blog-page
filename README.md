@@ -22,7 +22,7 @@
 
 ## 📖 About
 
-**Blog Page** is the backend for a blogging platform where users can sign up, log in, write articles, and organise them with tags. It's built with NestJS's modular architecture: each feature (users, auth, articles, tags) is its own module with a controller, service, entity and DTOs.
+**Blog Page** is the backend for a blogging platform where users can sign up, log in, write articles, organise them with tags, comment on articles and save their favourites. It's built with NestJS's modular architecture: each feature (users, auth, articles, tags, comments, favourites) is its own module with a controller, service, entity and DTOs.
 
 ### ✨ Features
 
@@ -31,6 +31,8 @@
 - 👤 **User management.** Register, view, update your profile (bio, avatar), change your password, delete your account
 - 📰 **Articles.** Full CRUD with auto-generated URL **slugs**. Only the author can edit or delete an article
 - 🏷️ **Tags.** Create and manage tags, attach many tags to many articles
+- 💬 **Comments.** Logged-in users can comment on articles (up to 5,000 characters). Only the comment's author can edit or delete it, and comments are listed newest first
+- ⭐ **Favourites.** Logged-in users can favourite and unfavourite articles, list their favourites, and check whether an article is favourited. Duplicates are rejected
 - 🗄️ **Primary/replica databases.** Writes go to the primary DB and reads go to a replica, so reads scale separately
 - ✅ **Request validation.** DTOs validated with `class-validator`, with unknown fields rejected (`whitelist` + `forbidNonWhitelisted`)
 - 🧬 **Database migrations.** Schema changes are managed with TypeORM migrations
@@ -73,6 +75,9 @@ src/
 │   └── dto/
 ├── tag/                  # Tag CRUD
 │   └── dto/
+├── comments/             # Comments on articles (author-only edit/delete)
+│   └── dto/
+├── favourites/           # Favourite / unfavourite articles
 ├── config/
 │   └── database.config.ts   # Primary and replica TypeORM data sources
 ├── app.module.ts
@@ -85,13 +90,16 @@ test/                     # End-to-end tests
 ## 🗃️ Data Model
 
 ```
-User 1 ──── * Article * ──── * Tag
-                 (article_tags join table)
+User 1 ──── * Article   * ──── * Tag      (article_tags join table)
+User 1 ──── * Comment   * ──── 1 Article
+User 1 ──── * Favourite * ──── 1 Article  (unique per user + article)
 ```
 
 - **User**: `id`, `username`, `email`, `password` (hashed), `bio`, `image`
 - **Article**: `id`, `slug` (unique), `title`, `description`, `body`, `author`, `tags`, `createdAt`, `updatedAt`
 - **Tag**: `id`, `name` (unique)
+- **Comment**: `id`, `body`, `author`, `article`, `createdAt`, `updatedAt`. Deleted along with its user or article
+- **Favourite**: `id`, `user`, `article`, `createdAt`. Unique per user and article, and deleted along with its user or article
 
 ---
 
@@ -129,6 +137,23 @@ User 1 ──── * Article * ──── * Tag
 | `GET` | `/tags/:id` | Get a tag by ID |
 | `PATCH` | `/tags/:id` | 🔒 Update a tag |
 | `DELETE` | `/tags/:id` | 🔒 Delete a tag |
+
+### Comments
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| `POST` | `/articles/:articleId/comments` | 🔒 JWT | Add a comment to an article |
+| `GET` | `/articles/:articleId/comments` | | List an article's comments (newest first) |
+| `GET` | `/comments/:id` | | Get a comment by ID |
+| `PATCH` | `/comments/:id` | 🔒 JWT (author only) | Edit a comment |
+| `DELETE` | `/comments/:id` | 🔒 JWT (author only) | Delete a comment |
+
+### Favourites
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| `POST` | `/articles/:articleId/favourite` | 🔒 JWT | Favourite an article |
+| `DELETE` | `/articles/:articleId/favourite` | 🔒 JWT | Remove an article from favourites |
+| `GET` | `/articles/:articleId/favourite` | 🔒 JWT | Check whether you've favourited an article (`true`/`false`) |
+| `GET` | `/favourites` | 🔒 JWT | List your favourited articles |
 
 Protected routes expect this header:
 ```
@@ -208,7 +233,9 @@ yarn format        # prettier
 - [x] `User` entity
 - [x] Wire the Auth and Articles modules into `AppModule`
 - [x] Protect user and tag routes with guards (owner-only edits)
-- [ ] Comments, favourites and following authors
+- [x] Comments module (author-only edit/delete)
+- [x] Favourites module
+- [ ] Following authors
 - [ ] Pagination and filtering for articles
 - [ ] Swagger/OpenAPI documentation
 - [ ] **Frontend** (coming soon), making this a full-stack app

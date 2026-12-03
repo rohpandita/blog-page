@@ -8,6 +8,8 @@ import { UserModule } from './users/user.module.js';
 import { TagModule } from './tag/tag.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { ArticleModule } from './articles/articles.module.js';
+import { CommentsModule } from './comments/comments.module.js';
+import { FavouriteModule } from './favourites/favourites.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -26,6 +28,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     TagModule,
     AuthModule,
     ArticleModule,
+    CommentsModule,
+    FavouriteModule
   ],
   controllers: [AppController],
   providers: [AppService],
