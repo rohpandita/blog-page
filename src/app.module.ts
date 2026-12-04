@@ -10,6 +10,8 @@ import { AuthModule } from './auth/auth.module.js';
 import { ArticleModule } from './articles/articles.module.js';
 import { CommentsModule } from './comments/comments.module.js';
 import { FavouriteModule } from './favourites/favourites.module.js';
+import { ConfigModule } from '@nestjs/config';
+import { RedisModule } from './redis/redis.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -29,7 +31,10 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     AuthModule,
     ArticleModule,
     CommentsModule,
-    FavouriteModule
+    FavouriteModule,
+    ConfigModule.forRoot({isGlobal:true}),
+    RedisModule,
+
   ],
   controllers: [AppController],
   providers: [AppService],
